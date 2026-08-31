@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SummerLily</title>
+    <style>
+        /* ===== 全局 ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: #fdf8f2;
+            background-image: linear-gradient(to bottom right, #fff8f0, #f4e8e0);
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            
+        }
+        body {
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+
+            /* ===== 淡彩柔光 + 百合花影 ===== */
+            background-color: #fcf6f0;
+            background-image:
+                /* 左下的百合花影（大、淡、柔） */
+                radial-gradient(ellipse 320px 420px at 8% 92%, rgba(200, 165, 150, 0.15) 0%, transparent 70%),
+                /* 右上的暖光 */
+                radial-gradient(ellipse 400px 300px at 90% 10%, rgba(235, 210, 195, 0.20) 0%, transparent 60%),
+                /* 百合花符号底纹（比之前更淡，只留一点气息） */
+                url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><text y="90" font-size="80" opacity="0.035" fill="%23b58d7a">⚘</text></svg>'),
+                linear-gradient(150deg, #fdf8f2 0%, #f4ece4 100%);
+            background-size: auto, auto, 160px 160px, 100% 100%;
+            background-repeat: no-repeat, no-repeat, repeat, no-repeat;
+            background-attachment: fixed;
+        }
+        /* ===== 翻页容器 ===== */
+        .flipbook {
+            position: relative;
+            background-color: rgba(255, 255, 255, 0.85);
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            max-width: 900px;
+            width: 100%;
+            border: 2px dashed #c0b5a5;
+            min-height: 400px;
+        }
+
+        .flipbook::before,
+        .flipbook::after {
+            content: '';
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #666;
+            border-radius: 50%;
+            top: -6px;
+        }
+        .flipbook::before {
+            left: -6px;
+        }
+        .flipbook::after {
+            right: -6px;
+        }
+
+        /* ===== 每一页 ===== */
+        .page {
+            display: none;
+            animation: fade 0.3s ease;
+        }
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fade {
+            0% {
+                opacity: 0.5;
+                transform: scale(0.98);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes pulse {
+            0%,
+            100% {
+                opacity: 0.4;
+                transform: translateY(0);
+            }
+            50% {
+                opacity: 1;
+                transform: translateY(4px);
+            }
+        }
+
+        /* ===== 左图右文 ===== */
+        .content-wrapper {
+            display: flex;
+            align-items: flex-start;
+            gap: 30px;
+        }
+
+        .poster {
+            flex: 0 0 45%;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+        }
+        .poster img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .text-content {
+            flex: 1;
+        }
+
+        .title {
+            font-size: 26px;
+            font-weight: bold;
+            color: #2c2c2c;
+            margin-top: 0;
+            margin-bottom: 16px;
+            text-shadow: 2px 2px 0px #7ba9b4;
+            letter-spacing: 2px;
+        }
+
+        .title .badge {
+            font-size: 14px;
+            font-weight: 400;
+            color: #b58d7a;
+            text-shadow: none;
+            margin-left: 10px;
+            background: rgba(200, 175, 160, 0.2);
+            padding: 0 12px;
+            border-radius: 30px;
+            white-space: nowrap;
+        }
+
+        .description {
+            font-size: 16px;
+            line-height: 1.9;
+            color: #4a4a4a;
+            text-align: justify;
+            margin: 0 0 12px 0;
+        }
+
+        .reflection {
+            font-size: 15px;
+            line-height: 1.8;
+            color: #5f473b;
+            background: rgba(245, 235, 225, 0.4);
+            padding: 10px 16px;
+            border-radius: 12px;
+            border-left: 4px solid #dbb6a4;
+            font-style: italic;
+            margin-top: 6px;
+        }
+        .reflection::before {
+            content: "✧ ";
+            font-style: normal;
+            color: #b58d7a;
+        }
+
+        /* ===== 底部导航 ===== */
+        .footer-nav {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 24px;
+            margin-top: 28px;
+            padding-top: 18px;
+            border-top: 2px dashed #e8ddd2;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: none;
+            font-size: 28px;
+            color: #6b5040;
+            cursor: pointer;
+            padding: 0 10px;
+            transition: 0.15s;
+            border-radius: 40px;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .nav-btn:hover {
+            background: rgba(180, 150, 130, 0.15);
+            color: #3d2c24;
+        }
+        .nav-btn:active {
+            transform: scale(0.92);
+        }
+
+        .page-num {
+            font-size: 16px;
+            font-weight: 400;
+            color: #6b5040;
+            letter-spacing: 1px;
+            min-width: 70px;
+            text-align: center;
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 700px) {
+            .flipbook {
+                padding: 24px 18px;
+            }
+            .content-wrapper {
+                flex-direction: column;
+                align-items: center;
+            }
+            .poster {
+                flex: 0 0 auto;
+                width: 100%;
+                max-width: 320px;
+            }
+            .title {
+                font-size: 22px;
+                text-align: center;
+            }
+            .title .badge {
+                font-size: 12px;
+                display: inline-block;
+                margin-top: 4px;
+            }
+            .description {
+                font-size: 15px;
+            }
+            .reflection {
+                font-size: 14px;
+            }
+            .footer-nav {
+                gap: 16px;
+            }
+            .nav-btn {
+                font-size: 24px;
+                width: 38px;
+                height: 38px;
+            }
+            .page-num {
+                font-size: 14px;
+                min-width: 56px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .flipbook {
+                padding: 16px 12px;
+            }
+            .title {
+                font-size: 19px;
+            }
+            .description {
+                font-size: 14px;
+                line-height: 1.7;
+            }
+            .reflection {
+                font-size: 13px;
+                padding: 8px 12px;
+            }
+            .nav-btn {
+                font-size: 20px;
+                width: 32px;
+                height: 32px;
+            }
+            .page-num {
+                font-size: 12px;
+                min-width: 48px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="flipbook" id="flipbook">
+
+        <!-- ========================================================== -->
+        <!-- 第1页：封面页 · 题词                                       -->
+        <!-- ========================================================== -->
+        <div class="page active" data-index="0">
+            <div class="content-wrapper" style="align-items:center; justify-content:center; min-height:420px; flex-direction:column; gap:12px; text-align:center; padding:20px 10px;">
+                <div style="font-size:28px; letter-spacing:10px; color:#dbb6a4; margin-bottom:8px;">⚘</div>
+                <p style="font-size:17px; line-height:2.2; color:#4a3a32; max-width:480px; margin:0 auto; letter-spacing:0.5px;">
+                    这个夏天之前，<br>
+                    我不知道"百合"这个词的重量。
+                </p>
+                <p style="font-size:15px; line-height:2.0; color:#7a6558; max-width:440px; margin:4px auto 0; letter-spacing:0.3px;">
+                    只是一次偶然的二创点击，<br>
+                    一个随手点开的播放键，<br>
+                    然后三十多部番，<br>
+                    从黄昏到凌晨，<br>
+                    从《憧憬》到《我推》。
+                </p>
+                <div style="width:60px; height:1px; background:#dccfc4; margin:16px auto 12px;"></div>
+                <p style="font-size:18px; line-height:2.0; color:#3d2c24; font-weight:500; letter-spacing:1.5px;">
+                    那不是入坑，是沉溺。<br>
+                    那不是结束，是圆满。
+                </p>
+                <div style="font-size:13px; color:#b8a392; letter-spacing:4px; margin-top:16px;">—— 2026 · 夏</div>
+                <div style="font-size:24px; letter-spacing:10px; color:#dbb6a4; margin-top:14px; opacity:0.5;">⚘ ⚘ ⚘</div>
+                <p style="font-size:12px; color:#c0b0a0; letter-spacing:2px; margin-top:20px; animation:pulse 2.2s ease-in-out infinite;">— 翻开 —</p>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第2页：MyGO / Ave Mujica                                   -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="1">
+            <div class="content-wrapper">
+                <div class="poster"><img src="mujica.webp" alt="MyGO/Mujica"></div>
+                <div class="text-content">
+                    <h1 class="title">Ave Mujica<span class="badge">暗线/乐队/抽象</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 假面、泪水和舞台，一群少女在破碎中组建乐队的故事。</p>
+                    <div class="reflection">很久以前看的，当时只把他当作了猎奇片，看到初祥只想笑，完全没往百合想。但那种"扭曲的关系性"已经悄悄种下了。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第3页：憧憬成为魔法少女                                    -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="2">
+            <div class="content-wrapper">
+                <div class="poster"><img src="cjcwmfsn.jpg" alt="憧憬成为魔法少女"></div>
+                <div class="text-content">
+                    <h1 class="title">憧憬成为魔法少女<span class="badge">★ 入坑/重百</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 魔法少女和邪恶反派“战斗"发扬"正义"的故事。</p>
+                    <div class="reflection">就是这个二创把我拽进来的，那叫个战斗爽。女主柊舞缇娜酷爱魔法少女，却不小心成了反派。她眼里没有世俗的功利，只有贪玩的纯真。百合纯度非常高，全程无胃疼，是一部我心目中最理想的百合番。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第4页：恋人不行                                            -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="3">
+            <div class="content-wrapper">
+                <div class="poster"><img src="lrbx.jpg" alt="恋人不行"></div>
+                <div class="text-content">
+                    <h1 class="title">恋人不行<span class="badge">真百/后宫</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 阴角逆袭八岐大蛇。</p>
+                    <div class="reflection">玲奈子从第一集就在喊“恋人不行”，喊了整整一季，结果身边的女生越来越多，她喊“不行”的声音也越来越小。最终成功形成三角稳定关系，保全了真唯，成就了紫阳花，忽视了香穗。</div>
+                </div>
+            </div>
+        </div>
+        <!-- ========================================================== -->
+        <!-- 第6页：丧女（插入在恋人不行之后，安达与岛村之前）          -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="5">
+            <div class="content-wrapper">
+                <div class="poster">
+                    <img src="sn.png" alt="丧女">
+                </div>
+                <div class="text-content">
+                    <h1 class="title">丧女<span class="badge">社恐 · 百合线</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 我想受欢迎，但我的操作永远在反向冲刺。</p>
+                    <div class="reflection">智子每一集都在努力，我的脚趾也每一集都在发力。神级剧情，神级转场，热血励志。漫画后续智子终于逆袭，成为了把妹王，也算是Happy End。</div>
+                </div>
+            </div>
+        </div>
+        <!-- ========================================================== -->
+        <!-- 第5页：安达与岛村                                          -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="4">
+            <div class="content-wrapper">
+                <div class="poster"><img src="adydc.jpg" alt="安达与岛村"></div>
+                <div class="text-content">
+                    <h1 class="title">安达与岛村<span class="badge">真百 · 慢热</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 好麻烦啊。</p>
+                    <div class="reflection">安达一直在试图靠近岛村，但岛村总是以那种温和的方式回应，既不推开也不接住，于是他们之间的距离就在“靠近”与“回应”之间反复调整，始终没有完全闭合。安达樱对岛村抱月怀有炽热而紧张的感情，她的每一次靠近都充满了小心翼翼的试探；而岛村则带着一种天然的疏离感，对“靠近”这件事本身反应迟缓。故事的推进不依赖外部冲突，而是通过对大量日常细节的积累与心理活动的刻画，来展现两个需求截然不同的人如何在不打破生活节奏的前提下，逐步确认彼此的位置。作者入间人间将此称为“小规模奇迹”——它并非要创造一个戏剧性的转折，而是观察一段关系如何通过持续的拉锯，最终找到一种能让双方都感到舒适的形态。动画版通过控制画面的亮度与对比度，强化了角色的内在情绪，而原作的交替第一人称视角则让读者能够同时感知到两种不同的感受。整部作品的核心不在于“她们是否在一起”，而在于“她们如何逐步缩短彼此之间的距离”。这种缓慢而精确的推进方式，使得它成为一部以“距离”为主题的百合作品，其关注点在于两人之间关系的演变过程。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第6页：砂糖的幸福生活                                      -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="5">
+            <div class="content-wrapper">
+                <div class="poster"><img src="stdxfsh.jpg" alt="砂糖的幸福生活"></div>
+                <div class="text-content">
+                    <h1 class="title">砂糖的幸福生活<span class="badge">⚠️ 扭曲纯爱/重口味</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 做菜可以同时放砂糖和盐，但不能放翔。</p>
+                    <div class="reflection">第一次看到"病娇百合"，原来爱可以扭曲到这种地步，看完我缓了两天。可怜了闺蜜。松坂砂糖对盐的爱，是排他的、绝对的、不容任何第三方存在的。她的每一次选择，都是在“保护盐”和“保护其他东西”之间做出取舍，而她每一次都选择了前者。故事的残酷之处在于，她的爱是真实的——她确实愿意为盐付出一切——但她的行动逻辑是封闭的。她无法通过分享来确认爱，她只能通过独占来证明爱。这部作品向你展示的是一个无法在常规框架内实现的爱的版本，并以最彻底的方式呈现了那种独占性的爱所能达到的极限。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第7页：死馆1                                               -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="6">
+            <div class="content-wrapper">
+                <div class="poster"><img src="sg.jpg" alt="死馆1"></div>
+                <div class="text-content">
+                    <h1 class="title">濒死轮回卿于馆中萌生的憎恶<span class="badge">⚠️ R18G</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 如何在上位种族的游戏中活下去？一对母女给出了答案。</p>
+                    <div class="reflection">看完我整个人都不好了。但奇怪的是，那种"在极端中相依为命"的感觉，确实震撼到了我。这是人类对悲惨世界反抗精神的交响曲，是一种疲惫之后的确认：即使所有方法都试过了，即使看不到任何出路，只要还有人在等着你，就还能继续往前走一步。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第8页：与你相恋到生命尽头                                  -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="7">
+            <div class="content-wrapper">
+                <div class="poster"><img src="ynxldsmjt.jpg" alt="与你相恋到生命尽头"></div>
+                <div class="text-content">
+                    <h1 class="title">与你相恋到生命尽头<span class="badge">战争/真百/追番中</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 死了都要爱，欲溺相连到肾鸣浸透。</p>
+                    <div class="reflection">美美真好看！世界第一！主cp的幸福代价是副cp的生死离别，没追完，但每一集都让我觉得"活着真好"。美美拥有在战斗中无论受多重的伤都能复原的能力，但这份能力的代价是，她最终会以一种极其缓慢的方式走向死亡。席娜知道这一点，却依然选择靠近她；美美也知道这一点，却依然选择接受她的靠近。这是一种不对称的共鸣。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第9页：呼唤少女                                            -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="8">
+            <div class="content-wrapper">
+                <div class="poster"><img src="hhsn.jpg" alt="呼唤少女"></div>
+                <div class="text-content">
+                    <h1 class="title">呼唤少女<span class="badge">国百</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 先帝创业为伴而中道崩殂。</p>
+                    <div class="reflection">《呼唤少女》这口“国产轻百合”的糖，你咬下去是甜的，但还没来得及回味，糖纸还没完全剥开，做糖的厂子就倒闭了。它确实有值得夸的地方——画风细腻清新，背景毫不含糊，台词里藏着让你会心一笑的“生活感”，也难怪它在海外被当成“中国2D动画的希望”。但它的“失”，也失在“太像”和“太虚”。它像一场精心复刻的日式萌系日常，连校服配黑丝都带着一股“异国风”，唯独不像你记忆里的中国高中——那种被课业和分数填满的青春，在它“放学后在珠江边散步”的镜头里被完美避开了。最残酷的是，它花费数年打磨的诚意，最终被制作公司内部糟糕的资金管理、降薪争议和一场失败的AI转型试验击碎，成了一部“只活了一集”的作品。说到底，它是一次味觉精准但落地不稳的尝试，它的遗憾不在于没能成为“国产神作”，而在于还没来得及证明自己，就先被商业世界的粗粝现实碾了过去。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第10页：紧扣的星星                                         -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="9">
+            <div class="content-wrapper">
+                <div class="poster"><img src="jkdxx.jpg" alt="紧扣的星星"></div>
+                <div class="text-content">
+                    <h1 class="title">紧扣的星星<span class="badge">超能力/重百/囚禁/ntr/私奔</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 牛来！</p>
+                    <div class="reflection">它不讲求逻辑或道德正确，只呈现一种“在扭曲中寻找出口”的执念，并以一个相当超现实的结局来收束全篇。它像是一个关于“占有”与“谅解”的寓言，只是选择了一条不那么常规的路径来讲述。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第11页：真爱百合                                           -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="10">
+            <div class="content-wrapper">
+                <div class="poster"><img src="zabh.jpg" alt="真爱百合"></div>
+                <div class="text-content">
+                    <h1 class="title">真爱百合<span class="badge">⚠️ R18G</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 逃到屋外，告诉爱实，反抗！</p>
+                    <div class="reflection">该说不说，真奈美是真香。可惜了最惨的总是她。好不容易重新鼓起勇气和女生表白，最后还是落得BE下场，意难平。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第12页：超时空辉夜姬                                       -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="11">
+            <div class="content-wrapper">
+                <div class="poster"><img src="cskhyj.jpg" alt="超时空辉夜姬"></div>
+                <div class="text-content">
+                    <h1 class="title">超时空辉夜姬<span class="badge">科幻/百合</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 穿越时空的月亮公主与当代天才少女之间的奇妙缘分。</p>
+                    <div class="reflection">设定很有趣，经费充足，歌曲很好听，但感情线稍显仓促，逻辑线条有问题。不过"跨越时空来爱你"这个点永远戳我。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第13页：污秽不堪的你最可爱了                               -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="12">
+            <div class="content-wrapper">
+                <div class="poster"><img src="whbkdnzkal.jpg" alt="污秽不堪的你最可爱了"></div>
+                <div class="text-content">
+                    <h1 class="title">污秽不堪的你最可爱了<span class="badge">⚠️ 致郁/共灭</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 蝉蜕于污秽，终归于雪地。</p>
+                    <div class="reflection">看完我沉默了很久。这不是百合，这是两个灵魂在泥潭里互相撕咬又互相取暖。太重了。愿爱雏结婚，愿天堂再也没有雪。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第14页：学园孤岛                                           -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="13">
+            <div class="content-wrapper">
+                <div class="poster"><img src="xygd.jpg" alt="学园孤岛"></div>
+                <div class="text-content">
+                    <h1 class="title">学园孤岛<span class="badge">末日·羁绊</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 萌系画风下的末日生存，少女们在废土中相互支撑、寻找希望。</p>
+                    <div class="reflection">披着萌皮的重核故事。由纪和胡桃她们之间的羁绊，在绝望中显得格外耀眼。令人惊讶的是"丈枪由纪"这么有力气的名字竟然是队内萌宠。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第15页：捏造陷阱                                           -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="14">
+            <div class="content-wrapper">
+                <div class="poster"><img src="nzxj.jpg" alt="捏造陷阱"></div>
+                <div class="text-content">
+                    <h1 class="title">捏造陷阱<span class="badge">真百/ntr</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 牛去！</p>
+                    <div class="reflection">很真实，也很痛。有些感情就是说不清道不明，你明知道不对，但就是控制不住。最苦的还是武田。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第16页：恋语轻唱                                           -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="15">
+            <div class="content-wrapper">
+                <div class="poster"><img src="lyqc.jpg" alt="恋语轻唱"></div>
+                <div class="text-content">
+                    <h1 class="title">恋语轻唱<span class="badge">轻百/乐队/胃疼</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 在合唱部中，少女们用歌声传达无法言说的心意。</p>
+                    <div class="reflection">不评价动漫。日鞠性格我很喜欢，很萌，依旧不知道什么是喜欢。竹岛老师就是神吧！</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第17页：与机器人啪啪啪算在经验次数里吗                     -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="16">
+            <div class="content-wrapper">
+                <div class="poster"><img src="hjqrppp.jpg" alt="与机器人啪啪啪算在经验次数里吗"></div>
+                <div class="text-content">
+                    <h1 class="title">反差萌女强人与她的爱爱机器人<span class="badge">脑洞/泡面/重百</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 当"人与机器"的界限被模糊，感情是否还纯粹？</p>
+                    <div class="reflection">标题很搞，内容也搞。作为泡面番，用来恢复重口百合让我掉的HP很不错。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第18页：樱trick                                            -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="17">
+            <div class="content-wrapper">
+                <div class="poster"><img src="trick.jpg" alt="樱trick"></div>
+                <div class="text-content">
+                    <h1 class="title">樱trick<span class="badge">轻？百·经典</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 亲遍校园满探索。</p>
+                    <div class="reflection">没有主线，原来百合可以这么轻松、这么甜。创作中的一些有意思的小巧思加上神级OP，甜爆了好吧！</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第19页：花吻在上3                                          -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="18">
+            <div class="content-wrapper">
+                <div class="poster"><img src="hwzs3.jpg" alt="花吻在上3"></div>
+                <div class="text-content">
+                    <h1 class="title">花吻在上3<span class="badge">⚠️ R18</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 远古圣番，叠叠乐。</p>
+                    <div class="reflection">终于知道为什么这部是"经典"了。有些感情不需要含蓄，直白反而更动人。20多部作品，包你吃到饱。我最磕玲绪和麻衣。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第20页：莉可莉丝                                           -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="19">
+            <div class="content-wrapper">
+                <div class="poster"><img src="lkls.jpg" alt="莉可莉丝"></div>
+                <div class="text-content">
+                    <h1 class="title">莉可莉丝<span class="badge">战斗/日常</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 守护和平的JK特工，在任务与日常中滋长的羁绊。</p>
+                    <div class="reflection">创作固然好，很有特色，但是剧组没抓住重点。</div>
+                </div>
+            </div>
+        </div>
+        <!-- ========================================================== -->
+        <!-- 插入位置：莉可莉丝 之后，对我垂涎欲滴的非人少女 之前      -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="20">
+            <div class="content-wrapper">
+                <div class="poster">
+                    <img src="zyzdka.jpg" alt="只要长得可爱，即使是变态你也喜欢吗？">
+                </div>
+                <div class="text-content">
+                    <h1 class="title">只要长得可爱即使是变态你也喜欢吗？<span class="badge">后宫/SM/BL/GL</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 变态女生与受灾男主。</p>
+                    <div class="reflection">让我大开眼界。抖M朱鹭原纱雪，抖S古贺唯花，暴露狂桐生瑞叶，腐女南条真绪，跟踪偷拍狂凤小春，恋味癖藤本彩乃，萝莉控秋山翔马……要我说纱雪唯花你俩过得了。</div>
+                </div>
+            </div>
+        </div>
+        <!-- ========================================================== -->
+        <!-- 第21页：对我垂涎欲滴的非人少女                             -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="20">
+            <div class="content-wrapper">
+                <div class="poster"><img src="frsn.jpg" alt="对我垂涎欲滴的非人少女"></div>
+                <div class="text-content">
+                    <h1 class="title">对我垂涎欲滴的非人少女<span class="badge">重力/扭曲</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 吃掉你，是我的承诺；守护你，是我的约定。</p>
+                    <div class="reflection">水产同学大大的好，左脑高情商，右脑情商高。比名子:你不是人！小美胡:你去祭典了吧，和我不认识的女生一起。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第22页：柑橘味香气                                         -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="21">
+            <div class="content-wrapper">
+                <div class="poster"><img src="cirtus.png" alt="柑橘味香气"></div>
+                <div class="text-content">
+                    <h1 class="title">柑橘味香气<span class="badge">真百/胃疼</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 橘里橘气出处。</p>
+                    <div class="reflection">鲁迅曾经说过:"有一个雷的作品不能看，雷多了就壮观了。"这部是"入坑必看"果然有道理。那种"明明不该喜欢却控制不住"的拉扯感，姐妹情深的禁忌感，刻画得太好了。芽柚结婚，我推茉莉！</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第23页：别当欧尼酱了                                       -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="22">
+            <div class="content-wrapper">
+                <div class="poster"><img src="bdonjl.jpg" alt="别当欧尼酱了"></div>
+                <div class="text-content">
+                    <h1 class="title">别当欧尼酱了<span class="badge">Ts轻百</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 哥们有福了。</p>
+                    <div class="reflection">绝对的上等品。百合浓度很高，作画流畅度很高，人物感情刻画很好。一起来当磕学家吧！哦对了，美波里那个药在哪能买到？</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第24页：死馆2                                              -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="23">
+            <div class="content-wrapper">
+                <div class="poster"><img src="rxqs.jpg" alt="死馆2"></div>
+                <div class="text-content">
+                    <h1 class="title">染成牡丹色的骑士与上位种族之间的粮食争夺战<span class="badge">⚠️ R18G</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 摇曳做饭？</p>
+                    <div class="reflection">没前作有压迫感，这就是骑士带来的安全感吗？不过苦了我们魔王了。不过我还是力推Rubisama大人的，画技太强了！</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第25页：转生王女与天才千金的魔法革命                       -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="24">
+            <div class="content-wrapper">
+                <div class="poster"><img src="zswn.jpg" alt="转生王女与天才千金的魔法革命"></div>
+                <div class="text-content">
+                    <h1 class="title">转生王女与天才千金的魔法革命<span class="badge">真百/政治</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 第二次工业革命开端。</p>
+                    <div class="reflection">又甜又燃！直球百合+魔法+政治革命，要素拉满。看完心情大好。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第26页：神无月的巫女                                       -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="25">
+            <div class="content-wrapper">
+                <div class="poster"><img src="swydwn.jpg" alt="神无月的巫女"></div>
+                <div class="text-content">
+                    <h1 class="title">神无月的巫女<span class="badge">真百·远古</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 两位巫女在宿命轮回中不断相遇、相爱、分离。</p>
+                    <div class="reflection">时代的眼泪。看完明白了什么叫"宿命感"。有些爱，真的是刻在灵魂里的。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第27页：上伊那牡丹                                         -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="26">
+            <div class="content-wrapper">
+                <div class="poster"><img src="synmd.jpg" alt="上伊那牡丹"></div>
+                <div class="text-content">
+                    <h1 class="title">上伊那牡丹<span class="badge">真百/日常</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 摇曳烟酒。</p>
+                    <div class="reflection">一天不看空虚，看完空虚一天！喝完假酒的粉毛屑中屑，宿舍长顶住啊！每集画风都不一样，超有看点的！</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第28页：我的百合乃工作是也                                 -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="27">
+            <div class="content-wrapper">
+                <div class="poster"><img src="bng.jpg" alt="我的百合乃工作是也"></div>
+                <div class="text-content">
+                    <h1 class="title">我的百合乃工作是也<span class="badge">真百/胃疼</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 假作真时真亦假。</p>
+                    <div class="reflection">你会看得胃疼，因为这里没有纯粹的好人，也没有纯粹的解药。每个人都在误解与试探中把自己绕进去，而你又清楚她们的感情都是真的——这种「真」与「假」的来回拉扯，才是它最核心的发力点。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第29页：终将成为你 · 入土                                 -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="28">
+            <div class="content-wrapper">
+                <div class="poster"><img src="zjcwn.jpg" alt="终将成为你"></div>
+                <div class="text-content">
+                    <h1 class="title">终将成为你<span class="badge">真百</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 当“不懂恋爱”与“不敢恋爱”的人相遇。</p>
+                    <div class="reflection">不愿被人喜欢的侑，与无法喜欢任何人的灯子。两个"不完整"的人，在学生会室中逐渐交叠的视线与体温。看完这一部，我觉得自己关于"女孩之间的爱"的所有想象，都已经被说尽了。不是结束，是圆满。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第30页：家里蹲吸血姬的郁闷                                 -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="29">
+            <div class="content-wrapper">
+                <div class="poster"><img src="jldxxj.jpg" alt="家里蹲吸血姬的郁闷"></div>
+                <div class="text-content">
+                    <h1 class="title">家里蹲吸血姬的郁闷<span class="badge">重百/后宫</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> P9再度辉煌。</p>
+                    <div class="reflection">废柴家里蹲，被赶鸭子上架当将军，后期意外觉醒超然之力，统治了世界？名字永远记不住。画面精致，配音带感，剧情拉跨。等等，拉跨？——！？拉拉？！</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第31页：恶魔之谜                                           -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="30">
+            <div class="content-wrapper">
+                <div class="poster"><img src="emzm.jpg" alt="恶魔之谜"></div>
+                <div class="text-content">
+                    <h1 class="title">恶魔之谜<span class="badge">战斗/一对多</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 女校中的暗杀游戏，暗杀者与目标之间扭曲而深刻的羁绊。</p>
+                    <div class="reflection">经典之作。那种"看完了都不知道在看啥"的张力，至今回味无穷。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第32页：坏女孩                                             -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="31">
+            <div class="content-wrapper">
+                <div class="poster"><img src="hnh.jpg" alt="坏女孩"></div>
+                <div class="text-content">
+                    <h1 class="title">坏女孩<span class="badge">真百/胃疼/搞笑</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 优等生为引起暗恋学姐注意，伪装成不良少女的校园喜剧。</p>
+                    <div class="reflection">富有特色的ABA取名方式。优谷优的情商和水产一桌去。依旧发小打不过空降。不过整体还是非常好看的，剧情有教育意义。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第33页：向日葵马戏团                                       -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="32">
+            <div class="content-wrapper">
+                <div class="poster"><img src="xrkmxt.jpg" alt="向日葵马戏团"></div>
+                <div class="text-content">
+                    <h1 class="title">向日葵马戏团<span class="badge">轻百</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 昭和30年代马戏团为舞台，少女们追逐梦想与牵绊的原创百合动画。</p>
+                    <div class="reflection">讲的是一群无处可去的女孩，如何在马戏团里互为家人。生物爹，你是助攻啊！</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第34页：魔法少女奈叶 EXCEEDS GBV                          -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="33">
+            <div class="content-wrapper">
+                <div class="poster"><img src="exceed.jpg" alt="魔法少女奈叶EXCEEDS"></div>
+                <div class="text-content">
+                    <h1 class="title">魔法少女奈叶 EXCEEDS GBV<span class="badge">魔炮/战斗/轻百</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 奈叶系列最新作，动画与漫画双世界观展开，魔炮贴贴永不缺席。</p>
+                    <div class="reflection">从"白色恶魔"到"魔炮夫妻"，奈叶和菲特的羁绊是刻在DNA里的百合启蒙。不过这部是从诗奈和雪奈的故事展开的，画质进步了很多，但是剧情节奏甚至没有vivid紧凑。不过在这里吐槽一下:不是你这奈叶和恋死是串通好的吧!雪奈画的像美美，声优都是日高里菜；诗奈画的像席娜，发音都是Shiina。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第35页：利兹与青鸟                                         -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="34">
+            <div class="content-wrapper">
+                <div class="poster"><img src="lzyqn.jpg" alt="利兹与青鸟"></div>
+                <div class="text-content">
+                    <h1 class="title">利兹与青鸟<span class="badge">轻百/艺术</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 同为利兹，互为青鸟。</p>
+                    <div class="reflection">《利兹与青鸟》就是一部让你从头到尾都悬着心、但又说不清到底在悬什么的电影。两个高中女生，一个吹双簧管，一个吹长笛，她们是朋友，是搭档，但她们之间的距离像隔了一层薄薄的玻璃，看得见，摸不着。霙把所有的心事都藏在乐器里，希美则用笑容把真实挡在外面。她们因为一首叫《利兹与青鸟》的曲子，被放进了一个“谁才是利兹，谁才是青鸟”的谜题里，而解开这个谜题的方式，就是她们最后的那一次合奏。不过山田尚子在拍《利兹与青鸟》时引入了超多艺术成分：距离与重量、用音响来填补距离、冷与暖的交错等，十分有迪士尼的味道。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第36页：我推是反派大小姐                                  -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="35">
+            <div class="content-wrapper">
+                <div class="poster"><img src="wtsfpdxj.jpg" alt="我推是反派大小姐"></div>
+                <div class="text-content">
+                    <h1 class="title">我推是反派大小姐<span class="badge">真百/转生/直球</span></h1>
+                    <p class="description"><strong>▸ 概述</strong> 菲尔兹奖得主严选。</p>
+                    <div class="reflection">这部番有意思的地方在于，它把“我推”文化无缝嫁接到了百合恋爱里——女主对大小姐的刁难甘之如饴，将其视为加深羁绊的“奖励”，全程在搞笑和直球告白中推进感情线。它不像《转生王女》那样注重政治戏的展开，也不像《家里蹲吸血姬》那样靠误会推进剧情，它的核心就是“用追星的方式谈恋爱”。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 第37页：未竟之路                                           -->
+        <!-- ========================================================== -->
+        <div class="page" data-index="36">
+            <div class="content-wrapper">
+                <div class="poster" style="background:#f0e8e0; border:2px dashed #dccfc4; display:flex; align-items:center; justify-content:center; min-height:200px;">
+                    <span style="font-size:64px; color:#dbb6a4; letter-spacing:12px;">⚘</span>
+                </div>
+                <div class="text-content" style="display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:12px; min-height:200px;">
+                    <div style="font-size:42px; letter-spacing:14px; color:#dbb6a4;">⚘ ⚘ ⚘</div>
+                    <div style="font-size:22px; color:#b8a392; letter-spacing:4px; line-height:2.2;">这个暑假装不下的<br>留给下一个夏天<br>我们十月见！</div>
+                    <div style="font-size:15px; color:#d0bdb0; letter-spacing:2px;">还有 · 很多 · 百合 · 等着我</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- 底部导航                                                  -->
+        <!-- ========================================================== -->
+        <div class="footer-nav">
+            <button class="nav-btn" id="prevBtn">‹</button>
+            <span class="page-num" id="pageNum">1 / 37</span>
+            <button class="nav-btn" id="nextBtn">›</button>
+        </div>
+
+    </div>
+
+    <!-- ===== 背景音乐 ===== -->
+    <audio id="bgMusic" loop preload="auto">
+        <source src="http://music.163.com/song/media/outer/url?id=2730213327.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- ============================================================ -->
+    <script>
+        (function() {
+            const pages = document.querySelectorAll('.page');
+            const total = pages.length;
+            let current = 0;
+
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const pageNum = document.getElementById('pageNum');
+
+            function goTo(index) {
+                if (index < 0) index = 0;
+                if (index >= total) index = total - 1;
+                if (index === current) return;
+                pages.forEach(p => p.classList.remove('active'));
+                pages[index].classList.add('active');
+                current = index;
+                pageNum.textContent = (current + 1) + ' / ' + total;
+            }
+
+            prevBtn.addEventListener('click', function() { goTo(current - 1); });
+            nextBtn.addEventListener('click', function() { goTo(current + 1); });
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'ArrowLeft') { e.preventDefault();
+                    goTo(current - 1); } else if (e.key === 'ArrowRight') { e.preventDefault();
+                    goTo(current + 1); }
+            });
+
+            goTo(0);
+
+            // 背景音乐
+            const bgMusic = document.getElementById('bgMusic');
+            bgMusic.play().catch(function() {
+                document.addEventListener('click', function playOnce() {
+                    bgMusic.play();
+                    document.removeEventListener('click', playOnce);
+                }, { once: true });
+            });
+
+        })();
+    </script>
+
+</body>
+</html>
